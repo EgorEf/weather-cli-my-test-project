@@ -1,5 +1,5 @@
 {
-  "name": "weather-cli-test-project",
+  "name": "@gor55/weather-cli-test-project",
   "type": "module",
   "version": "1.0.2",
   "description": "weather-cli util",
