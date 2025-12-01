@@ -9,8 +9,10 @@ import run from "../src/index.js";
 
 yargs(hideBin(process.argv))
   .usage("Usage: $0 [options]")
+
   .help("help")
   .alias("help", "h")
+
   .option("lat", {
     describe: "Latitude",
     type: "number",
@@ -37,7 +39,9 @@ yargs(hideBin(process.argv))
     default: false,
     type: "boolean",
   })
+
   .strict()
+
   .command({
     command: "city <city>",
     default: "",
@@ -46,16 +50,21 @@ yargs(hideBin(process.argv))
     handler: (argv) => run(argv),
   })
   .command({
-    command: "cities <cities>",
-    default: "",
-    describe: "Get weather for the cities",
-    type: "string",
+    command: "cities <cities..>",
+    describe: "Get weather for multiple cities",
     handler: (argv) => run(argv),
   })
+  .command({
+    command: "info current",
+    describe: "Get weather for current location",
+    handler: (argv) => run({ ...argv, isCurrentLocation: true }),
+  })
+
   .command({
     command: "$0",
     describe: "Get weather by longtitude and latitude",
     builder: (yargsEntity) => yargsEntity.demandOption(["lat", "lon"], "Please provide latitude and longitude"),
     handler: (argv) => run(argv),
   })
+
   .parse();

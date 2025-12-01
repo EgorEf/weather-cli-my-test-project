@@ -2,6 +2,26 @@ import fs from "node:fs/promises";
 import Listr from "listr";
 import isFileExists from "./utils/isFileExists.js";
 import getWeatherData from "./api/getWeatherData.js";
+import getCurrentLocation from "./api/getCurrentLocation.js";
+
+const getCurrentLocationTasks = (mode) => [
+  {
+    title: "Get current location",
+    task: async (context) => {
+      const location = await getCurrentLocation(["lat", "lon"]);
+      context.location = location;
+      context.state.push([`Your coordinates latitude=${location.lat} and longitude=${location.lon}`, JSON.stringify(location)]);
+    },
+  },
+  {
+    title: "Get weather data",
+    task: async (context) => {
+      const { lat, lon } = context.location;
+      const weatherData = await getWeatherData({ lat, lon, mode });
+      context.state.push(["Weather data for coordinates", weatherData]);
+    },
+  },
+];
 
 const getTasksForCities = (cities, mode) => cities.map((city) => ({
   title: city,
@@ -24,20 +44,30 @@ export default async (options) => {
     output,
     force,
     city = "",
-    cities = "",
+    cities = [],
     lat = null,
     lon = null,
     mode,
+    isCurrentLocation = false,
   } = options;
 
   console.log("Requesting data...");
 
-  const allCities = `${cities} ${city}`.split(" ").filter((cityName) => cityName);
+  const preparedCities = cities.join(" ").split(",");
+  const allCities = [...preparedCities, city]
+    .map((currentCity) => currentCity.trim())
+    .filter(Boolean);
 
-  const preparedTasks = allCities.length
-    ? getTasksForCities(allCities, mode)
-    : getTasksByCoordinates(lat, lon, mode);
-  const tasks = new Listr(preparedTasks);
+  let allTasks = [];
+  if (allCities.length) {
+    allTasks = getTasksForCities(allCities, mode);
+  } else if (isCurrentLocation) {
+    allTasks = getCurrentLocationTasks(mode);
+  } else {
+    allTasks = getTasksByCoordinates(lat, lon, mode);
+  }
+
+  const tasks = new Listr(allTasks);
   const { state } = await tasks.run({ state: [] });
 
   const renderedData = state.map(([title, data]) => `${title}:\n${data}`).join("\n");
